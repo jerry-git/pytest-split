@@ -8,6 +8,18 @@ item = namedtuple("item", "nodeid")  # noqa: PYI024
 
 
 class TestIPyNb:
+    def test_chunk_reservation_does_not_split_off_a_notebook_cell(self):
+        durations = {
+            "test.py::test_first": 1,
+            "example.ipynb::Cell 0": 1,
+            "example.ipynb::Cell 1": 100,
+        }
+        items = [item(name) for name in durations]
+        groups = Algorithms["duration_based_chunks"].value(2, items, durations)
+        for group in groups:
+            ensure_ipynb_compatibility(group, items)
+        assert [test for group in groups for test in group.selected] == items
+
     @pytest.mark.parametrize("algo_name", ["duration_based_chunks"])
     def test_ensure_ipynb_compatibility(self, algo_name):
         durations = {
