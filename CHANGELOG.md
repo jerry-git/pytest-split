@@ -5,6 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 ### Fixed
+- Avoid empty groups in `duration_based_chunks` when enough tests are available and the suite contains no notebook cells.
 - Fix malformed bullet points rendering in GitHub Pages documentation
 
 ## [0.11.0] - 2026-02-03

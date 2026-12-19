@@ -100,7 +100,7 @@ class TestAlgorithms:
         [
             (
                 "duration_based_chunks",
-                [[item("a"), item("b"), item("c"), item("d"), item("e")], []],
+                [[item("a"), item("b"), item("c"), item("d")], [item("e")]],
             ),
             (
                 "least_duration",
@@ -118,6 +118,20 @@ class TestAlgorithms:
         expected_first, expected_second = expected
         assert first.selected == expected_first
         assert second.selected == expected_second
+
+    @pytest.mark.parametrize("last_duration", [0, 100])
+    def test_duration_based_chunks_reserves_items_for_remaining_groups(
+        self, last_duration
+    ):
+        durations = {"a": 0, "b": 0, "c": 0, "d": last_duration}
+        items = [item(name) for name in durations]
+        groups = Algorithms["duration_based_chunks"].value(3, items, durations)
+
+        assert all(group.selected for group in groups)
+        assert [test for group in groups for test in group.selected] == items
+        for group in groups:
+            assert group.deselected == [i for i in items if i not in group.selected]
+            assert group.duration == sum(durations[i.nodeid] for i in group.selected)
 
     def test__split_tests_same_set_regardless_of_order(self):
         """NOTE: only least_duration does this correctly"""

@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from operator import itemgetter
 from typing import TYPE_CHECKING, NamedTuple
 
+from pytest_split.ipynb_compatibility import _is_ipy_notebook
+
 if TYPE_CHECKING:
     from _pytest import nodes
 
@@ -129,9 +131,21 @@ class DurationBasedChunksAlgorithm(AlgorithmBase):
         deselected: list[list[nodes.Item]] = [[] for i in range(splits)]
         duration: list[float] = [0 for i in range(splits)]
 
+        # Notebook cells can move between groups after splitting, so they
+        # cannot be reserved as independent tests.
+        reserve_items = not any(_is_ipy_notebook(item.nodeid) for item in items)
         group_idx = 0
-        for item, item_duration in items_with_durations:
-            if duration[group_idx] >= time_per_group:
+        for index, (item, item_duration) in enumerate(items_with_durations):
+            remaining_groups = splits - group_idx - 1
+            remaining_items = len(items) - index
+            if (
+                selected[group_idx]
+                and remaining_groups
+                and (
+                    duration[group_idx] >= time_per_group
+                    or (reserve_items and remaining_items == remaining_groups)
+                )
+            ):
                 group_idx += 1
 
             selected[group_idx].append(item)
