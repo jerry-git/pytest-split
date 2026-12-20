@@ -434,3 +434,39 @@ class TestHasExpectedOutput:
 
 def _passed_test_names(result):
     return [passed.nodeid.split("::")[-1] for passed in result.listoutcomes()[0]]
+
+
+@pytest.mark.parametrize(
+    ("option", "scenario", "expected"),
+    [
+        ("--lf", ([1, 3, 1, 1, 1, 1, 3], "e"), [0, 0, 1]),
+        ("--last-failed", ([3, 1, 1, 1, 0], "b"), [0, 4, 4]),
+    ],
+)
+def test_last_failed_with_a_shared_cache(
+    testdir, monkeypatch, option, scenario, expected
+):
+    times, failure = scenario
+    durations = {}
+    names = "abcdefg"[: len(times)]
+    for name, duration in zip(names, times, strict=True):
+        testdir.makepyfile(
+            **{
+                f"test_{name}": (
+                    f"import os\ndef test_{name}(): assert '{name}' not in os.environ['FAILURES']"
+                )
+            }
+        )
+        durations[f"test_{name}.py::test_{name}"] = duration
+
+    testdir.makefile("", **{".test_durations": json.dumps(durations)})
+    monkeypatch.setenv("FAILURES", names)
+    testdir.inline_run().assertoutcome(failed=len(times))
+    monkeypatch.setenv("FAILURES", failure)
+    # Each group updates the shared last-failed cache before the next collects.
+    results = [
+        testdir.inline_run(option, "--splits=3", f"--group={group}")
+        for group in (1, 2, 3)
+    ]
+    assert [result.ret for result in results] == expected
+    assert testdir.inline_run(option).ret == ExitCode.TESTS_FAILED

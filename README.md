@@ -59,6 +59,11 @@ Lists the slowest tests based on the information stored in the test durations fi
  information.
 
 ## Interactions with other pytest plugins
+* `--lf` / `--last-failed`: Run retries without splitting, or give every group a separate copy of the same initial pytest cache.
+  Sharing one writable cache can change the collected tests between groups and skip failing tests even when all groups pass.
+  With `--lf`, `duration_based_chunks` keeps its earlier partition boundaries and may leave groups empty.
+  If a zero-duration test would require an extra group, pytest reports a usage error. Retry without `--splits` and `--group`.
+
 * [`pytest-random-order`](https://github.com/jbasko/pytest-random-order) and [`pytest-randomly`](https://github.com/pytest-dev/pytest-randomly):
    ⚠️ `pytest-split` running with the `duration_based_chunks` algorithm is **incompatible** with test-order-randomization plugins.
   Test selection in the groups happens after randomization, potentially causing some tests to be selected in several groups and others not at all.

@@ -160,7 +160,14 @@ class PytestSplitPlugin(Base):
         group_idx: int = config.option.group
 
         algo = algorithms.Algorithms[config.option.splitting_algorithm].value
-        groups = algo(splits, items, self.cached_durations)
+        # --lf can change the collected items across groups sharing a cache.
+        # Keep the previous boundaries instead of filling formerly empty groups.
+        if config.getoption("lf", default=False) and isinstance(
+            algo, algorithms.DurationBasedChunksAlgorithm
+        ):
+            groups = algo(splits, items, self.cached_durations, last_failed=True)
+        else:
+            groups = algo(splits, items, self.cached_durations)
         group = groups[group_idx - 1]
 
         ensure_ipynb_compatibility(group, items)
