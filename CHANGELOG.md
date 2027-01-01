@@ -5,6 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 ### Fixed
+- Fix installation from source with build backends that emit invalid wheel metadata for a union of pytest version ranges.
 - Fix malformed bullet points rendering in GitHub Pages documentation
 
 ## [0.11.0] - 2026-02-03
