@@ -45,6 +45,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: poetry run pytest
+      - name: Check that pip can build a wheel from source
+        if: matrix.python-version == '3.12'
+        run: python -m pip wheel --no-deps --wheel-dir "${{ runner.temp }}/wheels" .
 
   docs:
     runs-on: ubuntu-latest
